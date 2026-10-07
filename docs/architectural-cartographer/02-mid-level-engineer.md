@@ -18,13 +18,13 @@ Browser
   -> PostgreSQL tables: User, Organization, OrganizationMembership, ApiKey, ApiKeyRotation, AuditLog
 ```
 
-Each arrow is evidenced by actual calls: pages render components (`src/app/login/page.tsx:3-10`, `src/app/orgs/[orgId]/keys/page.tsx:11-15`), components call hooks (`src/components/api-keys/ApiKeyListScreen.tsx:18-24`, `src/components/api-keys/KeyDetailScreen.tsx:19-23`), hooks call `fetchJson` (`src/hooks/useApiKeys.ts:36-53`, `src/hooks/useApiKeyDetails.ts:31-63`), `fetchJson` parses the shared response shape (`src/lib/http/client.ts:9-27`), routes wrap handlers (`src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/lib/auth/withAuth.ts:19-30`), services call repositories and permission helpers (`src/services/apiKeyService.ts:70-329`), repositories call Prisma (`src/repositories/apiKeyRepository.ts:48-192`), and Prisma models define the data (`prisma/schema.prisma:43-143`).
+Each arrow is evidenced by actual calls: pages render components (`src/app/login/page.tsx:3-10`, `src/app/orgs/[orgId]/keys/page.tsx:11-15`), components call hooks (`src/components/api-keys/ApiKeyListScreen.tsx:18-24`, `src/components/api-keys/KeyDetailScreen.tsx:19-23`), hooks call `fetchJson` (`src/hooks/useApiKeys.ts:36-53`, `src/hooks/useApiKeyDetails.ts:31-63`), `fetchJson` parses the shared response shape (`src/lib/http/client.ts:9-27`), routes wrap handlers (`src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/lib/auth/withAuth.ts:19-30`), services call repositories and permission helpers (`src/services/apiKeyService.ts:70-329`), repositories call Prisma (`src/repositories/apiKeyRepository.ts:47-160`), and Prisma models define the data (`prisma/schema.prisma:43-143`).
 
 ## TypeScript Type System Deep Dive
 
 The codebase uses several kinds of contracts:
 
-- Runtime request contracts: Zod schemas reject malformed query/body input at route boundaries (`src/lib/validation/apiKeySchemas.ts:22-52`, `src/lib/validation/authSchemas.ts:9-17`).
+- Runtime request contracts: Zod schemas reject malformed query/body input at route boundaries (`src/lib/validation/apiKeySchemas.ts:15-37`, `src/lib/validation/authSchemas.ts:9-17`).
 - Client response contracts: `ApiKeyListItem`, `ApiKeyDetail`, `CreatedApiKeyResponse`, `RotateApiKeyResponse`, and `AuditLogItem` describe what hooks expect from API responses (`src/types/api.ts:31-113`).
 - Auth contracts: `SessionPayload` is cookie payload shape, and `AuthenticatedActor` is resolved server-side from the cookie and database (`src/types/auth.ts:3-15`, `src/lib/auth/session.ts:55-77`).
 - Database contracts: Prisma models and enums define persisted shape and generated enum types used in UI/schema code (`prisma/schema.prisma:10-143`, `src/components/api-keys/CreateApiKeyForm.tsx:9-24`, `src/lib/validation/apiKeySchemas.ts:7-31`).
@@ -49,8 +49,8 @@ For an API-key cabinet analogy: the form is your temporary clipboard, React Quer
 - `GET /api/orgs/[orgId]/api-keys`: optional `status` and `search`, response `ApiKeyListItem[]` (`src/hooks/useApiKeys.ts:25-42`, `src/app/api/orgs/[orgId]/api-keys/route.ts:14-24`, `src/types/api.ts:31-49`).
 - `POST /api/orgs/[orgId]/api-keys`: request `createApiKeySchema`, response created key plus one-time secret (`src/hooks/useApiKeys.ts:45-53`, `src/lib/validation/apiKeySchemas.ts:27-33`, `src/app/api/orgs/[orgId]/api-keys/route.ts:26-32`, `src/types/api.ts:66-80`).
 - `GET /api/orgs/[orgId]/api-keys/[keyId]`: response key detail plus recent rotations (`src/hooks/useApiKeyDetails.ts:31-35`, `src/app/api/orgs/[orgId]/api-keys/[keyId]/route.ts:14-18`, `src/types/api.ts:51-64`).
-- `PATCH /api/orgs/[orgId]/api-keys/[keyId]`: discriminated `update` or `revoke` request (`src/hooks/useApiKeyDetails.ts:14-29`, `src/lib/validation/apiKeySchemas.ts:35-49`, `src/app/api/orgs/[orgId]/api-keys/[keyId]/route.ts:20-32`).
-- `POST /api/orgs/[orgId]/api-keys/[keyId]/rotate`: optional reason, response rotated key plus one-time secret (`src/hooks/useApiKeyDetails.ts:55-70`, `src/lib/validation/apiKeySchemas.ts:51-52`, `src/app/api/orgs/[orgId]/api-keys/[keyId]/rotate/route.ts:14-21`, `src/types/api.ts:82-94`).
+- `PATCH /api/orgs/[orgId]/api-keys/[keyId]`: discriminated `update` or `revoke` request (`src/hooks/useApiKeyDetails.ts:14-29`, `src/lib/validation/apiKeySchemas.ts:27-34`, `src/app/api/orgs/[orgId]/api-keys/[keyId]/route.ts:20-32`).
+- `POST /api/orgs/[orgId]/api-keys/[keyId]/rotate`: optional reason, response rotated key plus one-time secret (`src/hooks/useApiKeyDetails.ts:55-70`, `src/lib/validation/apiKeySchemas.ts:35-37`, `src/app/api/orgs/[orgId]/api-keys/[keyId]/rotate/route.ts:14-21`, `src/types/api.ts:82-94`).
 - `GET /api/orgs/[orgId]/audit-logs`: response latest org audit entries (`src/hooks/useAuditLogs.ts:14-19`, `src/app/api/orgs/[orgId]/audit-logs/route.ts:11-16`, `src/types/api.ts:96-113`).
 
 ## Component Interaction Map
@@ -84,8 +84,8 @@ Read the diff in this order:
 
 - Thin route handlers are intentional: routes validate and delegate; services own business rules (`src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/services/apiKeyService.ts:70-329`).
 - Query keys include org id to prevent cross-tenant cache mixing in the client (`src/hooks/useApiKeys.ts:36-42`, `src/hooks/useApiKeyDetails.ts:31-35`, `src/hooks/useAuditLogs.ts:14-18`).
-- Revoke is represented as a `PATCH` branch rather than a delete route, because the key remains as auditable metadata (`src/lib/validation/apiKeySchemas.ts:35-49`, `src/services/apiKeyService.ts:227-265`, `prisma/schema.prisma:22-25`).
-- Rotation is a dedicated endpoint because replacing credential material is a security event with its own audit/rotation history (`src/app/api/orgs/[orgId]/api-keys/[keyId]/rotate/route.ts:14-21`, `src/repositories/apiKeyRepository.ts:161-190`).
+- Revoke is represented as a `PATCH` branch rather than a delete route, because the key remains as auditable metadata (`src/lib/validation/apiKeySchemas.ts:27-34`, `src/services/apiKeyService.ts:227-265`, `prisma/schema.prisma:22-25`).
+- Rotation is a dedicated endpoint because replacing credential material is a security event with its own audit/rotation history (`src/app/api/orgs/[orgId]/api-keys/[keyId]/rotate/route.ts:14-21`, `src/repositories/apiKeyRepository.ts:149-160`).
 
 ## Mid-Level Socratic Checkpoint
 
@@ -98,4 +98,4 @@ Read the diff in this order:
 7. What should happen if a revoked key is rotated?
 8. Where would you add a new "expires soon" filter?
 
-How to self-grade: strong answers distinguish runtime and compile-time contracts (`src/lib/validation/apiKeySchemas.ts:22-52`, `src/types/api.ts:31-113`), name repository and schema tenant binding (`src/repositories/apiKeyRepository.ts:49-82`, `prisma/schema.prisma:105-107`), name permission helpers (`src/lib/auth/permissions.ts:27-68`), connect audit invalidation to create side effects (`src/hooks/useApiKeys.ts:54-57`, `src/services/apiKeyService.ts:134-146`), explain rotation history (`src/repositories/apiKeyRepository.ts:161-190`), propose role/ownership tests, cite conflict guards (`src/services/apiKeyService.ts:278-280`), and identify hook/query/schema/service/repo changes for filtering (`src/hooks/useApiKeys.ts:25-42`, `src/lib/validation/apiKeySchemas.ts:22-25`, `src/services/apiKeyService.ts:71-92`, `src/repositories/apiKeyRepository.ts:49-72`).
+How to self-grade: strong answers distinguish runtime and compile-time contracts (`src/lib/validation/apiKeySchemas.ts:15-37`, `src/types/api.ts:31-113`), name repository and schema tenant binding (`src/repositories/apiKeyRepository.ts:49-82`, `prisma/schema.prisma:105-107`), name permission helpers (`src/lib/auth/permissions.ts:27-68`), connect audit invalidation to create side effects (`src/hooks/useApiKeys.ts:54-57`, `src/services/apiKeyService.ts:134-146`), explain rotation history (`src/repositories/apiKeyRepository.ts:149-160`), propose role/ownership tests, cite conflict guards (`src/services/apiKeyService.ts:278-280`), and identify hook/query/schema/service/repo changes for filtering (`src/hooks/useApiKeys.ts:25-42`, `src/lib/validation/apiKeySchemas.ts:22-25`, `src/services/apiKeyService.ts:71-92`, `src/repositories/apiKeyRepository.ts:49-72`).

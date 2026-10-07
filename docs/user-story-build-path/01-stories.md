@@ -161,7 +161,7 @@
 - [ ] PATCH update schema validates the reason.
 - [ ] Audit metadata and/or summary includes the reason.
 - [ ] Revoke reason behavior still works.
-**Files You'll Likely Touch:** `src/components/api-keys/KeyDetailScreen.tsx` submits update form (`src/components/api-keys/KeyDetailScreen.tsx:36-51`, `src/components/api-keys/KeyDetailScreen.tsx:110-163`); `src/hooks/useApiKeyDetails.ts` defines update input (`src/hooks/useApiKeyDetails.ts:14-29`); `src/lib/validation/apiKeySchemas.ts` defines update/revoke schema (`src/lib/validation/apiKeySchemas.ts:35-49`); `src/services/apiKeyService.ts` writes update audit metadata (`src/services/apiKeyService.ts:168-224`).  
+**Files You'll Likely Touch:** `src/components/api-keys/KeyDetailScreen.tsx` submits update form (`src/components/api-keys/KeyDetailScreen.tsx:36-51`, `src/components/api-keys/KeyDetailScreen.tsx:110-163`); `src/hooks/useApiKeyDetails.ts` defines update input (`src/hooks/useApiKeyDetails.ts:14-29`); `src/lib/validation/apiKeySchemas.ts` defines update/revoke schema (`src/lib/validation/apiKeySchemas.ts:27-34`); `src/services/apiKeyService.ts` writes update audit metadata (`src/services/apiKeyService.ts:168-224`).  
 **High-Level Implementation Plan:**
 1. Add a `reason` input to the update form.
 2. Include `reason` in `handleUpdate` payload.
@@ -170,8 +170,8 @@
 5. Include reason in audit metadata and summary.
 6. Add a validation test for missing/short update reason.
 **Tips:**
-- Do not mix update reason with revoke reason branch; the schema is a discriminated union (`src/lib/validation/apiKeySchemas.ts:35-49`).
-- Follow existing revoke reason validation style (`src/lib/validation/apiKeySchemas.ts:45-48`).
+- Do not mix update reason with revoke reason branch; the schema is a discriminated union (`src/lib/validation/apiKeySchemas.ts:27-34`).
+- Follow existing revoke reason validation style (`src/lib/validation/apiKeySchemas.ts:31-34`).
 - Audit metadata already records fields like scopes/rateLimit/expiresAt (`src/services/apiKeyService.ts:195-209`).
 **What Could Go Wrong:**
 - Making reason required in TypeScript but optional in Zod causes drift.
@@ -190,7 +190,7 @@
 - [ ] Inventory table displays tags.
 - [ ] List endpoint can search by tag.
 - [ ] Tests cover validation and tenant-safe query behavior.
-**Files You'll Likely Touch:** `prisma/schema.prisma` defines `ApiKey` fields (`prisma/schema.prisma:81-108`); `src/lib/validation/apiKeySchemas.ts` validates create/update/list inputs (`src/lib/validation/apiKeySchemas.ts:22-52`); `src/types/api.ts` defines key response shapes (`src/types/api.ts:31-64`); `src/components/api-keys/CreateApiKeyForm.tsx` and `KeyDetailScreen.tsx` handle forms (`src/components/api-keys/CreateApiKeyForm.tsx:17-117`, `src/components/api-keys/KeyDetailScreen.tsx:36-163`); `src/services/apiKeyService.ts` maps input/output (`src/services/apiKeyService.ts:70-329`); `src/repositories/apiKeyRepository.ts` reads/writes keys (`src/repositories/apiKeyRepository.ts:48-192`); tests live under `tests/` (`tests/validation-boundary.test.ts:5-20`, `tests/data-isolation.test.ts:5-27`).  
+**Files You'll Likely Touch:** `prisma/schema.prisma` defines `ApiKey` fields (`prisma/schema.prisma:81-108`); `src/lib/validation/apiKeySchemas.ts` validates create/update/list inputs (`src/lib/validation/apiKeySchemas.ts:15-37`); `src/types/api.ts` defines key response shapes (`src/types/api.ts:31-64`); `src/components/api-keys/CreateApiKeyForm.tsx` and `KeyDetailScreen.tsx` handle forms (`src/components/api-keys/CreateApiKeyForm.tsx:17-117`, `src/components/api-keys/KeyDetailScreen.tsx:36-163`); `src/services/apiKeyService.ts` maps input/output (`src/services/apiKeyService.ts:70-329`); `src/repositories/apiKeyRepository.ts` reads/writes keys (`src/repositories/apiKeyRepository.ts:47-160`); tests live under `tests/` (`tests/validation-boundary.test.ts:5-20`, `tests/data-isolation.test.ts:5-27`).  
 **High-Level Implementation Plan:**
 1. Add a tags representation to `ApiKey` in Prisma.
 2. Generate/migrate Prisma.
@@ -224,7 +224,7 @@
 - [ ] Key detail shows due date and recent rotations.
 - [ ] API validation rejects invalid dates.
 - [ ] Tests cover validation and revoked-key behavior if due date changes are attempted.
-**Files You'll Likely Touch:** `prisma/schema.prisma` for model field (`prisma/schema.prisma:81-108`); `src/lib/validation/apiKeySchemas.ts` for date validation (`src/lib/validation/apiKeySchemas.ts:10-15`, `src/lib/validation/apiKeySchemas.ts:27-52`); `src/services/apiKeyService.ts` for create/update mapping and revoked guard (`src/services/apiKeyService.ts:105-224`); `src/repositories/apiKeyRepository.ts` for persistence (`src/repositories/apiKeyRepository.ts:109-143`); `src/types/api.ts` for responses (`src/types/api.ts:31-64`); `src/components/api-keys/CreateApiKeyForm.tsx`, `ApiKeyTable.tsx`, and `KeyDetailScreen.tsx` for UI (`src/components/api-keys/CreateApiKeyForm.tsx:17-117`, `src/components/api-keys/ApiKeyTable.tsx:11-68`, `src/components/api-keys/KeyDetailScreen.tsx:19-181`); `tests/state-transition.test.ts` for revoked behavior style (`tests/state-transition.test.ts:20-58`).  
+**Files You'll Likely Touch:** `prisma/schema.prisma` for model field (`prisma/schema.prisma:81-108`); `src/lib/validation/apiKeySchemas.ts` for date validation (`src/lib/validation/apiKeySchemas.ts:10-15`, `src/lib/validation/apiKeySchemas.ts:22-37`); `src/services/apiKeyService.ts` for create/update mapping and revoked guard (`src/services/apiKeyService.ts:105-224`); `src/repositories/apiKeyRepository.ts` for persistence (`src/repositories/apiKeyRepository.ts:109-143`); `src/types/api.ts` for responses (`src/types/api.ts:31-64`); `src/components/api-keys/CreateApiKeyForm.tsx`, `ApiKeyTable.tsx`, and `KeyDetailScreen.tsx` for UI (`src/components/api-keys/CreateApiKeyForm.tsx:17-117`, `src/components/api-keys/ApiKeyTable.tsx:11-68`, `src/components/api-keys/KeyDetailScreen.tsx:19-181`); `tests/state-transition.test.ts` for revoked behavior style (`tests/state-transition.test.ts:20-58`).  
 **High-Level Implementation Plan:**
 1. Add `nextRotationDueAt` to Prisma model.
 2. Extend Zod create/update schemas using the existing date helper pattern.

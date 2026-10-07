@@ -84,7 +84,7 @@ How to self-grade: strong answers cite `src/hooks/useApiKeys.ts:54-57`, `src/hoo
 **Time Estimate:** 50 minutes  
 **Goal:** Map endpoints, request schemas, response types, and service methods.  
 **The Concept:** The API contract is the counter form: it says what the user can request, what the clerk must verify, and what receipt comes back.  
-**Design Intent Before You Read the Code:** Contract spans components, hooks, routes, schemas, services, and response types (`src/components/api-keys/CreateApiKeyForm.tsx:26-37`, `src/hooks/useApiKeys.ts:45-53`, `src/app/api/orgs/[orgId]/api-keys/route.ts:26-32`, `src/lib/validation/apiKeySchemas.ts:27-52`, `src/services/apiKeyService.ts:105-165`, `src/types/api.ts:66-94`).  
+**Design Intent Before You Read the Code:** Contract spans components, hooks, routes, schemas, services, and response types (`src/components/api-keys/CreateApiKeyForm.tsx:26-37`, `src/hooks/useApiKeys.ts:45-53`, `src/app/api/orgs/[orgId]/api-keys/route.ts:26-32`, `src/lib/validation/apiKeySchemas.ts:22-37`, `src/services/apiKeyService.ts:105-165`, `src/types/api.ts:66-94`).  
 **Find It In The Code:** Trace create and rotate contracts.
 
 ```ts
@@ -227,5 +227,5 @@ mutationFn: (input: UpdateApiKeyInput | RevokeApiKeyInput) => fetchJson(`/api/or
 3. What is the discriminant for update vs revoke?  
 4. Which response type includes one-time secret preview?  
 5. What can TypeScript not protect at runtime?  
-How to self-grade: strong answers cite `src/lib/http/client.ts:9-27`, `src/components/api-keys/CreateApiKeyForm.tsx:9-24`, `src/hooks/useApiKeyDetails.ts:14-29`, `src/types/api.ts:66-94`, and `src/lib/validation/apiKeySchemas.ts:35-52`.  
+How to self-grade: strong answers cite `src/lib/http/client.ts:9-27`, `src/components/api-keys/CreateApiKeyForm.tsx:9-24`, `src/hooks/useApiKeyDetails.ts:14-29`, `src/types/api.ts:66-94`, and `src/lib/validation/apiKeySchemas.ts:27-37`.  
 **Connects To:** Mission 23, because tests complement types; Mission 18, because type choices are architecture choices.

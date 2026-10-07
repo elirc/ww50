@@ -4,8 +4,8 @@ This file is intentionally separate from the three learning suites. It records s
 
 ## What Is Strong
 
-- The codebase has clear layering: App Router pages/components, React Query hooks, API routes, validation, services, repositories, and Prisma schema are separated (`src/app/orgs/[orgId]/keys/page.tsx:1-16`, `src/components/api-keys/ApiKeyListScreen.tsx:18-55`, `src/hooks/useApiKeys.ts:25-59`, `src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/lib/validation/apiKeySchemas.ts:22-52`, `src/services/apiKeyService.ts:70-329`, `src/repositories/apiKeyRepository.ts:48-192`, `prisma/schema.prisma:1-143`).
-- Tenant isolation is treated as a core invariant through compound schema uniqueness and repeated repository org binding (`prisma/schema.prisma:105-107`, `src/repositories/apiKeyRepository.ts:49-82`, `src/repositories/apiKeyRepository.ts:120-190`).
+- The codebase has clear layering: App Router pages/components, React Query hooks, API routes, validation, services, repositories, and Prisma schema are separated (`src/app/orgs/[orgId]/keys/page.tsx:1-16`, `src/components/api-keys/ApiKeyListScreen.tsx:18-55`, `src/hooks/useApiKeys.ts:25-59`, `src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/lib/validation/apiKeySchemas.ts:15-37`, `src/services/apiKeyService.ts:70-329`, `src/repositories/apiKeyRepository.ts:47-160`, `prisma/schema.prisma:1-143`).
+- Tenant isolation is treated as a core invariant through compound schema uniqueness and repeated repository org binding (`prisma/schema.prisma:105-107`, `src/repositories/apiKeyRepository.ts:49-82`, `src/repositories/apiKeyRepository.ts:118-160`).
 - Sensitive key lifecycle mutations write audit logs in transactions, which protects operational traceability (`src/services/apiKeyService.ts:118-149`, `src/services/apiKeyService.ts:182-212`, `src/services/apiKeyService.ts:241-313`).
 - The app avoids storing plaintext API key secrets and only returns plaintext at creation/rotation time (`src/lib/security/apiKeys.ts:18-33`, `src/services/apiKeyService.ts:151-165`, `src/services/apiKeyService.ts:315-327`).
 
@@ -44,3 +44,19 @@ This file is intentionally separate from the three learning suites. It records s
 7. Add role-aware UI using `/api/me` while keeping server checks authoritative. Impact medium, effort medium (`src/hooks/useSession.ts:14-19`, `src/app/api/me/route.ts:11-24`, `src/lib/auth/permissions.ts:20-68`, `src/components/api-keys/KeyDetailScreen.tsx:97-103`).
 
 8. Add root setup docs or a Docker Compose file for PostgreSQL. Impact high for onboarding, effort small-medium (`package.json:12-14`, `.env.example:1-3`, `prisma/seed.ts:1-106`).
+
+## Status Against The Current Code
+
+Re-checked against this clone; citations above that pointed past the end of `src/repositories/apiKeyRepository.ts` (now 161 lines) and `src/lib/validation/apiKeySchemas.ts` (now 37 lines) have been remapped to the same functions.
+
+- Issue 6 (no root README) is resolved: `README.md` now covers setup, the request path and known limits.
+- Issue 7 (narrow tests) is partly resolved: `tests/service-boundaries.test.ts` adds 15 service-level cases covering create locking and the 25-key cap (`:47`, `:61`), configuration validation (`:76`, `:83`), developer ownership (`:91`), rotation compare-and-set and one-time secret (`:111`, `:121`), revocation (`:148`), hash redaction (`:155`) and audit-failure rollback in a transaction fixture (`:161`). There is still no database integration test, component test or signed-session tamper test.
+- Issues 1-5 and 8 are unchanged.
+
+## Additional Issues Found On Re-Check
+
+9. Scopes, rate limits and expiry are configuration only. No code path verifies a presented API key, compares `expiresAt` with the current time, applies `requestsPerWindow`/`windowSeconds`, or updates `lastUsedAt`; `hashApiKeySecret` is called only from `generateApiKeyMaterial` (`src/lib/security/apiKeys.ts:18-33`). An expired key stays `ACTIVE`, and `dateInputSchema` accepts past dates (`src/lib/validation/apiKeySchemas.ts:4-6`).
+10. Signed session values have no embedded expiry or issued-at; the 12-hour `maxAge` (`src/lib/auth/session.ts:79-89`) is enforced only by the browser. Signature checks are constant-time (`:44-50`) and the user is reloaded per request (`:63-67`), but a leaked cookie cannot be invalidated short of rotating `SESSION_SECRET`.
+11. The displayed `prefix` contains only four random characters (`src/lib/security/apiKeys.ts:23-25`) and is not unique in the schema (`prisma/schema.prisma:86`), so it should never be used to look a key up.
+12. Rotation history keeps every previous secret hash (`previousSecretHash` written at `src/services/apiKeyService.ts:295`) with no grace-period reader. Keeping hashes of retired secrets has no current use and enlarges what a database leak exposes.
+13. Failed logins are not audited; only `LOGIN_SUCCEEDED` is written (`src/services/sessionService.ts:55-62`), and the unknown-email error message differs from the wrong-organization message (`:38-52`), which lets a caller enumerate seeded emails.

@@ -5,8 +5,8 @@
 Scores use 1 as weak and 5 as strong.
 
 - Scalability: 3/5. The code has clear service/repository separation and org-scoped indexes, but list endpoints fetch up to all keys without pagination except audit logs capped at 100 (`src/services/apiKeyService.ts:70-92`, `src/repositories/apiKeyRepository.ts:49-72`, `src/repositories/auditLogRepository.ts:29-46`, `prisma/schema.prisma:106-107`, `prisma/schema.prisma:141-142`).
-- TypeScript discipline: 4/5. Shared response types, auth types, Prisma enums, and Zod schemas are strong; the gap is that service return types are mostly inferred and not explicitly exported as contracts (`src/types/api.ts:1-113`, `src/types/auth.ts:1-21`, `src/lib/validation/apiKeySchemas.ts:1-52`, `src/services/apiKeyService.ts:70-329`).
-- Separation of concerns: 4/5. Routes validate/delegate, services decide, repositories query, hooks fetch, and components render; `KeyDetailScreen` is the one component that mixes several lifecycle interactions and could eventually split (`src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/services/apiKeyService.ts:70-329`, `src/repositories/apiKeyRepository.ts:48-192`, `src/hooks/useApiKeyDetails.ts:31-70`, `src/components/api-keys/KeyDetailScreen.tsx:19-181`).
+- TypeScript discipline: 4/5. Shared response types, auth types, Prisma enums, and Zod schemas are strong; the gap is that service return types are mostly inferred and not explicitly exported as contracts (`src/types/api.ts:1-113`, `src/types/auth.ts:1-21`, `src/lib/validation/apiKeySchemas.ts:1-37`, `src/services/apiKeyService.ts:70-329`).
+- Separation of concerns: 4/5. Routes validate/delegate, services decide, repositories query, hooks fetch, and components render; `KeyDetailScreen` is the one component that mixes several lifecycle interactions and could eventually split (`src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/services/apiKeyService.ts:70-329`, `src/repositories/apiKeyRepository.ts:47-160`, `src/hooks/useApiKeyDetails.ts:31-70`, `src/components/api-keys/KeyDetailScreen.tsx:19-181`).
 - Testability: 3/5. Boundary tests exist, but there are no component tests, no integration tests against a test database, and no direct tests for create/rotate transaction audit coupling (`tests/validation-boundary.test.ts:5-20`, `tests/data-isolation.test.ts:5-27`, `tests/auth-permissions.test.ts:19-44`, `tests/state-transition.test.ts:20-58`, `src/services/apiKeyService.ts:118-149`, `src/services/apiKeyService.ts:284-313`).
 - Maintainability: 4/5. File responsibilities are clear, comments identify ownership, and patterns repeat consistently; missing setup docs and no root README reduce onboarding quality (`src/components/api-keys/ApiKeyListScreen.tsx:3-8`, `src/services/apiKeyService.ts:1-6`, `package.json:5-15`, `.env.example:1-3`).
 - Security posture: 3/5. Strong tenant binding, signed HTTP-only cookies, server-side permission checks, and audit logs are present; production gaps include demo login without password/IdP, no CSRF token pattern for cookie-auth mutations, and plain SHA-256 hashing for generated secrets (`src/repositories/apiKeyRepository.ts:75-82`, `src/lib/auth/session.ts:37-89`, `src/lib/auth/permissions.ts:20-68`, `src/services/apiKeyService.ts:118-149`, `src/components/api-keys/LoginForm.tsx:28-63`, `src/lib/security/apiKeys.ts:18-33`).
@@ -71,7 +71,7 @@ export function hashApiKeySecret(secret: string) {
 
 ## TypeScript Discipline Review
 
-Strong: route params, component props, API response shapes, auth types, Prisma enums, and Zod schemas are typed (`src/app/orgs/[orgId]/keys/page.tsx:4-15`, `src/components/api-keys/ApiKeyTable.tsx:9-11`, `src/types/api.ts:1-113`, `src/types/auth.ts:1-21`, `src/lib/validation/apiKeySchemas.ts:1-52`). Improve: export inferred schema input types from Zod and use them in services to reduce parallel type drift (`src/services/apiKeyService.ts:18-38`, `src/lib/validation/apiKeySchemas.ts:27-52`).
+Strong: route params, component props, API response shapes, auth types, Prisma enums, and Zod schemas are typed (`src/app/orgs/[orgId]/keys/page.tsx:4-15`, `src/components/api-keys/ApiKeyTable.tsx:9-11`, `src/types/api.ts:1-113`, `src/types/auth.ts:1-21`, `src/lib/validation/apiKeySchemas.ts:1-37`). Improve: export inferred schema input types from Zod and use them in services to reduce parallel type drift (`src/services/apiKeyService.ts:18-38`, `src/lib/validation/apiKeySchemas.ts:22-37`).
 
 ```ts
 export type CreateApiKeyInput = z.infer<typeof createApiKeySchema>; // Source type from runtime schema.
@@ -84,7 +84,7 @@ export type UpdateApiKeyInput = z.infer<typeof updateApiKeySchema>; // Avoid dup
 - `withAuth`: authenticated route wrapper that resolves `actor` (`src/lib/auth/withAuth.ts:19-30`).
 - `fetchJson`: browser fetch wrapper for consistent API response/error parsing (`src/lib/http/client.ts:9-27`).
 - `QueryProvider`: stable React Query client provider (`src/components/providers/QueryProvider.tsx:12-26`).
-- Repositories: persistence abstraction over Prisma for transaction-compatible calls (`src/repositories/apiKeyRepository.ts:48-192`, `src/lib/db/types.ts:1-3`).
+- Repositories: persistence abstraction over Prisma for transaction-compatible calls (`src/repositories/apiKeyRepository.ts:47-160`, `src/lib/db/types.ts:1-3`).
 - Service objects: business-rule modules for session, keys, and audit logs (`src/services/sessionService.ts:34-82`, `src/services/apiKeyService.ts:70-329`, `src/services/auditLogService.ts:13-22`).
 
 ## Testing Assessment And One Runnable Test
@@ -135,7 +135,7 @@ No `.git` directory is present in this workspace, so actual history cannot be in
 1. `Add org-scoped API key repository queries`: implies tenant isolation became a deliberate persistence rule (`src/repositories/apiKeyRepository.ts:49-82`).
 2. `Introduce signed session cookie wrapper`: implies auth moved out of route files into reusable session helpers (`src/lib/auth/session.ts:31-101`, `src/lib/auth/withAuth.ts:19-30`).
 3. `Write audit log entries inside key lifecycle transactions`: implies incident traceability became part of mutation correctness (`src/services/apiKeyService.ts:118-149`, `src/services/apiKeyService.ts:241-313`).
-4. `Move request validation to Zod schemas`: implies public input handling became centralized (`src/lib/validation/apiKeySchemas.ts:22-52`, `src/lib/validation/authSchemas.ts:9-17`).
+4. `Move request validation to Zod schemas`: implies public input handling became centralized (`src/lib/validation/apiKeySchemas.ts:15-37`, `src/lib/validation/authSchemas.ts:9-17`).
 5. `Add React Query invalidation after key mutations`: implies client state was previously stale after writes (`src/hooks/useApiKeys.ts:54-57`, `src/hooks/useApiKeyDetails.ts:47-67`).
 
 ## If I Owned This Codebase
@@ -145,7 +145,7 @@ No `.git` directory is present in this workspace, so actual history cannot be in
 - Add production authentication plan: effort L, impact critical, because current login is demo email/org selection (`src/components/api-keys/LoginForm.tsx:28-63`, `src/services/sessionService.ts:35-76`).
 - Add CSRF protection for cookie-auth mutating routes: effort M, impact high (`src/lib/auth/session.ts:79-89`, `src/app/api/orgs/[orgId]/api-keys/route.ts:26-32`).
 - Split `KeyDetailScreen` into detail summary, lifecycle actions, configuration form, rotations, and audit sections: effort M, impact medium (`src/components/api-keys/KeyDetailScreen.tsx:19-181`).
-- Generate service input types from Zod schemas: effort S, impact medium (`src/services/apiKeyService.ts:18-38`, `src/lib/validation/apiKeySchemas.ts:27-52`).
+- Generate service input types from Zod schemas: effort S, impact medium (`src/services/apiKeyService.ts:18-38`, `src/lib/validation/apiKeySchemas.ts:22-37`).
 - Add integration tests for create/rotate/revoke audit coupling: effort M, impact high (`src/services/apiKeyService.ts:118-149`, `src/services/apiKeyService.ts:241-313`).
 
 ## Senior Socratic Checkpoint
@@ -159,4 +159,4 @@ No `.git` directory is present in this workspace, so actual history cannot be in
 7. What should an incident responder be able to learn from this system?
 8. Which UI action should become role-aware first?
 
-How to self-grade: strong answers prioritize tenant isolation and audit correctness (`prisma/schema.prisma:105-107`, `src/services/apiKeyService.ts:118-149`), identify demo login and cookie-mutating routes (`src/components/api-keys/LoginForm.tsx:28-63`, `src/app/api/orgs/[orgId]/api-keys/route.ts:26-32`), mention pagination/audit filtering (`src/repositories/apiKeyRepository.ts:49-72`, `src/repositories/auditLogRepository.ts:29-46`), propose transaction tests, name IdP/password verification before cookie issue (`src/app/api/auth/login/route.ts:14-27`), cite duplicated input shapes (`src/services/apiKeyService.ts:18-38`, `src/lib/validation/apiKeySchemas.ts:27-52`), connect rotations/audit entries (`prisma/schema.prisma:110-143`), and point at lifecycle buttons (`src/components/api-keys/KeyDetailScreen.tsx:97-103`).
+How to self-grade: strong answers prioritize tenant isolation and audit correctness (`prisma/schema.prisma:105-107`, `src/services/apiKeyService.ts:118-149`), identify demo login and cookie-mutating routes (`src/components/api-keys/LoginForm.tsx:28-63`, `src/app/api/orgs/[orgId]/api-keys/route.ts:26-32`), mention pagination/audit filtering (`src/repositories/apiKeyRepository.ts:49-72`, `src/repositories/auditLogRepository.ts:29-46`), propose transaction tests, name IdP/password verification before cookie issue (`src/app/api/auth/login/route.ts:14-27`), cite duplicated input shapes (`src/services/apiKeyService.ts:18-38`, `src/lib/validation/apiKeySchemas.ts:22-37`), connect rotations/audit entries (`prisma/schema.prisma:110-143`), and point at lifecycle buttons (`src/components/api-keys/KeyDetailScreen.tsx:97-103`).

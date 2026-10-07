@@ -23,9 +23,9 @@ Seed data creates Acme and Globex organizations, demo users, memberships, and a 
 - `src/app`: Next App Router pages and API routes; the root page redirects to login, login renders `LoginForm`, org pages render `AppShell` and key screens, and API route files handle auth/login/org/key endpoints (`src/app/page.tsx:1-5`, `src/app/login/page.tsx:1-11`, `src/app/orgs/[orgId]/keys/page.tsx:1-16`, `src/app/api/auth/login/route.ts:1-27`, `src/app/api/orgs/[orgId]/api-keys/route.ts:1-32`).
 - `src/components`: UI components for layout and API-key screens (`src/components/layout/AppShell.tsx:1-42`, `src/components/api-keys/ApiKeyListScreen.tsx:1-55`, `src/components/api-keys/KeyDetailScreen.tsx:1-181`).
 - `src/hooks`: React Query client-side data access hooks (`src/hooks/useApiKeys.ts:1-59`, `src/hooks/useApiKeyDetails.ts:1-70`, `src/hooks/useAuditLogs.ts:1-19`, `src/hooks/useSession.ts:1-19`).
-- `src/lib`: shared environment, database, HTTP, auth, validation, and security helpers (`src/lib/env.ts:1-19`, `src/lib/db/prisma.ts:1-22`, `src/lib/http/client.ts:1-27`, `src/lib/auth/session.ts:1-101`, `src/lib/validation/apiKeySchemas.ts:1-52`, `src/lib/security/apiKeys.ts:1-33`).
+- `src/lib`: shared environment, database, HTTP, auth, validation, and security helpers (`src/lib/env.ts:1-19`, `src/lib/db/prisma.ts:1-22`, `src/lib/http/client.ts:1-27`, `src/lib/auth/session.ts:1-101`, `src/lib/validation/apiKeySchemas.ts:1-37`, `src/lib/security/apiKeys.ts:1-33`).
 - `src/services`: business logic for sessions, API keys, and audit logs (`src/services/sessionService.ts:1-82`, `src/services/apiKeyService.ts:1-329`, `src/services/auditLogService.ts:1-22`).
-- `src/repositories`: database query objects for users, organizations, API keys, and audit logs (`src/repositories/userRepository.ts:1-22`, `src/repositories/organizationRepository.ts:1-51`, `src/repositories/apiKeyRepository.ts:1-192`, `src/repositories/auditLogRepository.ts:1-48`).
+- `src/repositories`: database query objects for users, organizations, API keys, and audit logs (`src/repositories/userRepository.ts:1-22`, `src/repositories/organizationRepository.ts:1-51`, `src/repositories/apiKeyRepository.ts:1-161`, `src/repositories/auditLogRepository.ts:1-48`).
 - `src/types`: shared TypeScript API and auth view types (`src/types/api.ts:1-113`, `src/types/auth.ts:1-21`).
 - `prisma`: schema and seed data (`prisma/schema.prisma:1-143`, `prisma/seed.ts:1-106`).
 - `tests`: Vitest tests for risky boundaries (`tests/validation-boundary.test.ts:1-20`, `tests/data-isolation.test.ts:1-27`, `tests/auth-permissions.test.ts:1-44`, `tests/state-transition.test.ts:1-58`).
@@ -37,7 +37,7 @@ One level deeper:
 - Important frontend folder `src/app/orgs`: page files adapt route params into component props for org overview/key inventory/key detail (`src/app/orgs/[orgId]/page.tsx:4-16`, `src/app/orgs/[orgId]/keys/page.tsx:4-16`, `src/app/orgs/[orgId]/keys/[keyId]/page.tsx:4-16`).
 - Important backend folder `src/app/api`: route handlers are thin input/auth/service adapters (`src/app/api/auth/login/route.ts:14-27`, `src/app/api/me/route.ts:11-24`, `src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`).
 - Important backend folder `src/services`: services contain business rules and transactions (`src/services/sessionService.ts:35-82`, `src/services/apiKeyService.ts:70-329`, `src/services/auditLogService.ts:13-22`).
-- Important backend folder `src/repositories`: repositories express database selection, tenant scoping, includes, and ordering (`src/repositories/apiKeyRepository.ts:48-192`, `src/repositories/auditLogRepository.ts:22-48`, `src/repositories/organizationRepository.ts:9-51`).
+- Important backend folder `src/repositories`: repositories express database selection, tenant scoping, includes, and ordering (`src/repositories/apiKeyRepository.ts:47-160`, `src/repositories/auditLogRepository.ts:22-48`, `src/repositories/organizationRepository.ts:9-51`).
 
 ## Entry Point Walkthroughs
 
@@ -82,7 +82,7 @@ export const GET = withAuth<{ orgId: string }>(async (request, { params, actor }
 
 - Component props are typed inline for small components, such as `ApiKeyListScreen({ organizationId }: { organizationId: string })` (`src/components/api-keys/ApiKeyListScreen.tsx:18-23`).
 - API responses are explicit shared types like `ApiKeyListItem`, `ApiKeyDetail`, `CreatedApiKeyResponse`, and `RotateApiKeyResponse` (`src/types/api.ts:31-94`).
-- Request shapes are often inferred by service-local types and Zod schemas rather than exported DTO classes (`src/services/apiKeyService.ts:18-38`, `src/lib/validation/apiKeySchemas.ts:27-52`).
+- Request shapes are often inferred by service-local types and Zod schemas rather than exported DTO classes (`src/services/apiKeyService.ts:18-38`, `src/lib/validation/apiKeySchemas.ts:22-37`).
 - Prisma enums are reused in UI and validation, such as `ApiScope` in forms and schemas (`src/components/api-keys/CreateApiKeyForm.tsx:9-24`, `src/lib/validation/apiKeySchemas.ts:7-31`).
 
 ## React Component Anatomies
@@ -186,7 +186,7 @@ export const POST = withAuth<{ orgId: string; keyId: string }>(async (request, {
 - Prefix: first 12 characters of the generated secret, safe enough to display for recognition (`src/lib/security/apiKeys.ts:22-31`, `src/components/api-keys/ApiKeyTable.tsx:33-37`).
 - Scope: permission attached to an API key, such as `READ_EVENTS` or `MANAGE_API_KEYS` (`prisma/schema.prisma:27-33`, `src/components/api-keys/CreateApiKeyForm.tsx:15-24`).
 - Rate limit: `requestsPerWindow` plus `windowSeconds` stored on the key (`prisma/schema.prisma:90-91`, `src/lib/validation/apiKeySchemas.ts:17-20`).
-- Rotation: replacement of secret material while recording previous prefix/hash and actor (`prisma/schema.prisma:110-123`, `src/repositories/apiKeyRepository.ts:161-190`).
+- Rotation: replacement of secret material while recording previous prefix/hash and actor (`prisma/schema.prisma:110-123`, `src/repositories/apiKeyRepository.ts:149-160`).
 - Revocation: state transition from `ACTIVE` to `REVOKED`, guarded against repeated revoke attempts (`prisma/schema.prisma:22-25`, `src/services/apiKeyService.ts:227-265`).
 - Organization: tenant boundary that owns memberships, keys, and audit logs (`prisma/schema.prisma:56-65`).
 - Membership: user-to-organization role record used for access checks (`prisma/schema.prisma:67-79`, `src/repositories/organizationRepository.ts:22-36`).

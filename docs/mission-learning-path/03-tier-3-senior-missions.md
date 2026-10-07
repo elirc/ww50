@@ -5,7 +5,7 @@
 **Time Estimate:** 60 minutes  
 **Goal:** Infer why the app uses routes, services, repositories, hooks, and schema boundaries.  
 **The Concept:** Senior reading is archaeology: you infer the building's safety priorities by where the reinforced doors are.  
-**Design Intent Before You Read the Code:** Security-sensitive boundaries are separated: auth/session helpers, permission helpers, service transactions, repository tenant binding, and validation schemas (`src/lib/auth/session.ts:31-101`, `src/lib/auth/permissions.ts:20-68`, `src/services/apiKeyService.ts:118-313`, `src/repositories/apiKeyRepository.ts:49-192`, `src/lib/validation/apiKeySchemas.ts:22-52`).  
+**Design Intent Before You Read the Code:** Security-sensitive boundaries are separated: auth/session helpers, permission helpers, service transactions, repository tenant binding, and validation schemas (`src/lib/auth/session.ts:31-101`, `src/lib/auth/permissions.ts:20-68`, `src/services/apiKeyService.ts:118-313`, `src/repositories/apiKeyRepository.ts:47-160`, `src/lib/validation/apiKeySchemas.ts:15-37`).  
 **Find It In The Code:** Open those ranges.
 
 ```ts
@@ -28,7 +28,7 @@ How to self-grade: strong answers cite tenant-bound repository clauses (`src/rep
 **Time Estimate:** 55 minutes  
 **Goal:** Predict likely regressions from existing patterns.  
 **The Concept:** A senior engineer checks which locks someone might accidentally leave open.  
-**Design Intent Before You Read the Code:** Look at repeated guardrails: validation, permission, tenant-bound queries, transactions, and cache invalidation (`src/lib/validation/apiKeySchemas.ts:22-52`, `src/lib/auth/permissions.ts:20-68`, `src/repositories/apiKeyRepository.ts:49-192`, `src/services/apiKeyService.ts:118-313`, `src/hooks/useApiKeyDetails.ts:47-67`).  
+**Design Intent Before You Read the Code:** Look at repeated guardrails: validation, permission, tenant-bound queries, transactions, and cache invalidation (`src/lib/validation/apiKeySchemas.ts:15-37`, `src/lib/auth/permissions.ts:20-68`, `src/repositories/apiKeyRepository.ts:47-160`, `src/services/apiKeyService.ts:118-313`, `src/hooks/useApiKeyDetails.ts:47-67`).  
 **Find It In The Code:** Open the guardrail ranges.
 
 ```ts
@@ -100,7 +100,7 @@ How to self-grade: strong answers cite `src/repositories/apiKeyRepository.ts:49-
 **Time Estimate:** 70 minutes  
 **Goal:** Audit auth, permission, tenant isolation, secret handling, and CSRF posture.  
 **The Concept:** Security review asks whether the right person can do the right key operation in the right organization, with evidence left behind.  
-**Design Intent Before You Read the Code:** Review demo login, signed sessions, permission guards, tenant-bound repositories, secret generation, and mutations (`src/components/api-keys/LoginForm.tsx:28-63`, `src/lib/auth/session.ts:31-101`, `src/lib/auth/permissions.ts:20-68`, `src/repositories/apiKeyRepository.ts:49-192`, `src/lib/security/apiKeys.ts:18-33`, `src/app/api/orgs/[orgId]/api-keys/route.ts:26-32`).  
+**Design Intent Before You Read the Code:** Review demo login, signed sessions, permission guards, tenant-bound repositories, secret generation, and mutations (`src/components/api-keys/LoginForm.tsx:28-63`, `src/lib/auth/session.ts:31-101`, `src/lib/auth/permissions.ts:20-68`, `src/repositories/apiKeyRepository.ts:47-160`, `src/lib/security/apiKeys.ts:18-33`, `src/app/api/orgs/[orgId]/api-keys/route.ts:26-32`).  
 **Find It In The Code:** Open those ranges.
 
 ```ts
@@ -152,7 +152,7 @@ How to self-grade: strong answers name signed-cookie integrity or audit transact
 **Time Estimate:** 35 minutes  
 **Goal:** Practice inferring evolution even when real git history is unavailable.  
 **The Concept:** History explains why guardrails exist. In this workspace, `.git` is absent, so you infer from code shape.  
-**Design Intent Before You Read the Code:** Inspect comments, tests, and patterns around tenant isolation, audit logging, route wrappers, validation, and cache invalidation (`src/repositories/apiKeyRepository.ts:49-82`, `src/services/apiKeyService.ts:118-149`, `src/lib/auth/withAuth.ts:19-30`, `src/lib/validation/apiKeySchemas.ts:22-52`, `src/hooks/useApiKeyDetails.ts:47-67`).  
+**Design Intent Before You Read the Code:** Inspect comments, tests, and patterns around tenant isolation, audit logging, route wrappers, validation, and cache invalidation (`src/repositories/apiKeyRepository.ts:49-82`, `src/services/apiKeyService.ts:118-149`, `src/lib/auth/withAuth.ts:19-30`, `src/lib/validation/apiKeySchemas.ts:15-37`, `src/hooks/useApiKeyDetails.ts:47-67`).  
 **Find It In The Code:** Open the ranges above and write five plausible commits.
 
 ```ts
@@ -166,5 +166,5 @@ How to self-grade: strong answers name signed-cookie integrity or audit transact
 3. What commit likely introduced React Query invalidation?  
 4. What commit likely introduced validation schemas?  
 5. What commit would you want next?  
-How to self-grade: strong answers cite `src/repositories/apiKeyRepository.ts:49-82`, `src/services/apiKeyService.ts:118-149`, `src/hooks/useApiKeyDetails.ts:47-67`, `src/lib/validation/apiKeySchemas.ts:22-52`, and propose next commits around production auth, CSRF, pagination, and integration tests.  
+How to self-grade: strong answers cite `src/repositories/apiKeyRepository.ts:49-82`, `src/services/apiKeyService.ts:118-149`, `src/hooks/useApiKeyDetails.ts:47-67`, `src/lib/validation/apiKeySchemas.ts:15-37`, and propose next commits around production auth, CSRF, pagination, and integration tests.  
 **Connects To:** Mission 25, because writing docs records architectural history.

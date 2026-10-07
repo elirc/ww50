@@ -10,7 +10,7 @@ Day one path:
 4. Start the Next app with `npm run dev` (`package.json:6`).
 5. Log in with seeded Acme demo users created by the seed file (`prisma/seed.ts:32-73`, `src/components/api-keys/LoginForm.tsx:28-33`).
 
-Read first: `src/app/layout.tsx`, `src/components/api-keys/LoginForm.tsx`, `src/components/api-keys/ApiKeyListScreen.tsx`, `src/hooks/useApiKeys.ts`, `src/app/api/orgs/[orgId]/api-keys/route.ts`, `src/services/apiKeyService.ts`, `src/repositories/apiKeyRepository.ts`, and `prisma/schema.prisma` (`src/app/layout.tsx:1-21`, `src/components/api-keys/LoginForm.tsx:35-125`, `src/components/api-keys/ApiKeyListScreen.tsx:18-55`, `src/hooks/useApiKeys.ts:25-59`, `src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/services/apiKeyService.ts:70-329`, `src/repositories/apiKeyRepository.ts:48-192`, `prisma/schema.prisma:1-143`).
+Read first: `src/app/layout.tsx`, `src/components/api-keys/LoginForm.tsx`, `src/components/api-keys/ApiKeyListScreen.tsx`, `src/hooks/useApiKeys.ts`, `src/app/api/orgs/[orgId]/api-keys/route.ts`, `src/services/apiKeyService.ts`, `src/repositories/apiKeyRepository.ts`, and `prisma/schema.prisma` (`src/app/layout.tsx:1-21`, `src/components/api-keys/LoginForm.tsx:35-125`, `src/components/api-keys/ApiKeyListScreen.tsx:18-55`, `src/hooks/useApiKeys.ts:25-59`, `src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/services/apiKeyService.ts:70-329`, `src/repositories/apiKeyRepository.ts:47-160`, `prisma/schema.prisma:1-143`).
 
 ## Doc 2: Mid-Level Architecture Guide
 
@@ -21,7 +21,7 @@ System boundaries:
 - HTTP response/error consistency belongs in `fetchJson`, `jsonOk`, `jsonCreated`, and `toErrorResponse` (`src/lib/http/client.ts:9-27`, `src/lib/http/responses.ts:12-58`).
 - Auth resolution belongs in `withAuth` and session helpers (`src/lib/auth/withAuth.ts:19-30`, `src/lib/auth/session.ts:55-89`).
 - Business rules belong in services (`src/services/apiKeyService.ts:70-329`, `src/services/sessionService.ts:35-82`).
-- Persistence belongs in repositories (`src/repositories/apiKeyRepository.ts:48-192`, `src/repositories/auditLogRepository.ts:22-48`).
+- Persistence belongs in repositories (`src/repositories/apiKeyRepository.ts:47-160`, `src/repositories/auditLogRepository.ts:22-48`).
 
 ## Doc 3: Senior Ownership Guide
 
@@ -39,7 +39,7 @@ Upgrade path: preserve tenant-bound repository queries first, preserve transacti
 
 Review order:
 
-1. Public boundary: did route code parse params/query/body with Zod where applicable? (`src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/lib/validation/apiKeySchemas.ts:22-52`)
+1. Public boundary: did route code parse params/query/body with Zod where applicable? (`src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/lib/validation/apiKeySchemas.ts:15-37`)
 2. Auth boundary: does the route use `withAuth` for protected data? (`src/lib/auth/withAuth.ts:19-30`, `src/app/api/orgs/[orgId]/audit-logs/route.ts:11-16`)
 3. Permission boundary: does the service call `assertOrganizationPermission` or `assertCanManageKeyLifecycle`? (`src/services/apiKeyService.ts:71-108`, `src/services/apiKeyService.ts:168-280`, `src/lib/auth/permissions.ts:27-68`)
 4. Tenant boundary: does the repository bind `organizationId`? (`src/repositories/apiKeyRepository.ts:49-82`, `src/repositories/auditLogRepository.ts:29-46`)
@@ -69,11 +69,11 @@ For a missing audit entry:
 To add an end-to-end feature:
 
 1. Start from schema if persisted data changes (`prisma/schema.prisma:1-143`).
-2. Add or update Zod request schemas at route boundaries (`src/lib/validation/apiKeySchemas.ts:22-52`).
+2. Add or update Zod request schemas at route boundaries (`src/lib/validation/apiKeySchemas.ts:15-37`).
 3. Add shared response types if the UI consumes new response shape (`src/types/api.ts:31-113`).
 4. Keep API routes thin and delegate to services (`src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`).
 5. Put permission, lifecycle, and transaction logic in services (`src/services/apiKeyService.ts:70-329`).
-6. Put Prisma queries in repositories and bind `organizationId` (`src/repositories/apiKeyRepository.ts:48-192`).
+6. Put Prisma queries in repositories and bind `organizationId` (`src/repositories/apiKeyRepository.ts:47-160`).
 7. Add or update React Query hooks and invalidation (`src/hooks/useApiKeys.ts:25-59`, `src/hooks/useApiKeyDetails.ts:31-70`).
 8. Render in components with safe metadata, not hashes/secrets (`src/components/api-keys/ApiKeyTable.tsx:13-67`, `src/components/api-keys/CreateApiKeyForm.tsx:46-50`).
 9. Add tests around the highest-risk boundary (`tests/validation-boundary.test.ts:5-20`, `tests/data-isolation.test.ts:5-27`, `tests/auth-permissions.test.ts:19-44`, `tests/state-transition.test.ts:20-58`).

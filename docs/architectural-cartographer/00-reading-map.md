@@ -1,6 +1,6 @@
 # Reading Map
 
-Mental model in one paragraph: Keyrail is a tenant-aware API key portal where each organization owns API keys, rotations, and audit logs. The App Router maps pages and API endpoints; client components call React Query hooks; hooks call shared `fetchJson`; API route handlers parse request input and delegate to services; services enforce membership, role/ownership permissions, lifecycle state, and transactions; repositories bind Prisma queries to organization ids; the database schema stores users, organizations, memberships, keys, rotations, and audit entries (`src/app/page.tsx:1-5`, `src/components/api-keys/ApiKeyListScreen.tsx:18-55`, `src/hooks/useApiKeys.ts:25-59`, `src/lib/http/client.ts:9-27`, `src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/services/apiKeyService.ts:70-329`, `src/repositories/apiKeyRepository.ts:48-192`, `prisma/schema.prisma:43-143`).
+Mental model in one paragraph: Keyrail is a tenant-aware API key portal where each organization owns API keys, rotations, and audit logs. The App Router maps pages and API endpoints; client components call React Query hooks; hooks call shared `fetchJson`; API route handlers parse request input and delegate to services; services enforce membership, role/ownership permissions, lifecycle state, and transactions; repositories bind Prisma queries to organization ids; the database schema stores users, organizations, memberships, keys, rotations, and audit entries (`src/app/page.tsx:1-5`, `src/components/api-keys/ApiKeyListScreen.tsx:18-55`, `src/hooks/useApiKeys.ts:25-59`, `src/lib/http/client.ts:9-27`, `src/app/api/orgs/[orgId]/api-keys/route.ts:14-32`, `src/services/apiKeyService.ts:70-329`, `src/repositories/apiKeyRepository.ts:47-160`, `prisma/schema.prisma:43-143`).
 
 ## Top 10 Files To Read In Order
 
@@ -32,7 +32,7 @@ Mental model in one paragraph: Keyrail is a tenant-aware API key portal where ea
    Why now: it is the policy core. Understand permissions, active-key limits, secret generation, transactions, revoke/rotate guards, and response shaping. Explain after reading: how a key creation becomes both an `ApiKey` row and an audit event (`src/services/apiKeyService.ts:70-329`).
 
 10. `src/repositories/apiKeyRepository.ts`  
-    Why now: it is the database access shape. Understand where clauses, includes, order, and transaction-compatible database client typing. Explain after reading: why every key read/write binds `organizationId` (`src/repositories/apiKeyRepository.ts:48-192`, `src/lib/db/types.ts:1-3`).
+    Why now: it is the database access shape. Understand where clauses, includes, order, and transaction-compatible database client typing. Explain after reading: why every key read/write binds `organizationId` (`src/repositories/apiKeyRepository.ts:47-160`, `src/lib/db/types.ts:1-3`).
 
 ## The 3 Most Important Data Flows
 
@@ -40,7 +40,7 @@ Mental model in one paragraph: Keyrail is a tenant-aware API key portal where ea
 
 2. Create key flow: `CreateApiKeyForm` submits name, description, scopes, and rate limit; hook POSTs to org endpoint; route validates body; service checks permission and active-key count, generates secret material, creates key and audit log in a transaction, returns one-time secret; hook invalidates keys and audit logs (`src/components/api-keys/CreateApiKeyForm.tsx:17-37`, `src/hooks/useApiKeys.ts:45-59`, `src/app/api/orgs/[orgId]/api-keys/route.ts:26-32`, `src/services/apiKeyService.ts:105-165`, `src/lib/security/apiKeys.ts:18-33`).
 
-3. Rotate/revoke flow: key detail screen calls rotate or revoke mutation; hooks call detail endpoints; routes validate branch-specific input; service checks lifecycle permission and current status; repository updates the key and writes rotation/audit history; hook invalidates detail, list, and audit queries (`src/components/api-keys/KeyDetailScreen.tsx:53-63`, `src/hooks/useApiKeyDetails.ts:38-70`, `src/app/api/orgs/[orgId]/api-keys/[keyId]/route.ts:20-32`, `src/app/api/orgs/[orgId]/api-keys/[keyId]/rotate/route.ts:14-21`, `src/services/apiKeyService.ts:227-327`, `src/repositories/apiKeyRepository.ts:146-190`).
+3. Rotate/revoke flow: key detail screen calls rotate or revoke mutation; hooks call detail endpoints; routes validate branch-specific input; service checks lifecycle permission and current status; repository updates the key and writes rotation/audit history; hook invalidates detail, list, and audit queries (`src/components/api-keys/KeyDetailScreen.tsx:53-63`, `src/hooks/useApiKeyDetails.ts:38-70`, `src/app/api/orgs/[orgId]/api-keys/[keyId]/route.ts:20-32`, `src/app/api/orgs/[orgId]/api-keys/[keyId]/rotate/route.ts:14-21`, `src/services/apiKeyService.ts:227-327`, `src/repositories/apiKeyRepository.ts:134-160`).
 
 ## Pre-Reading Checklist
 
@@ -59,7 +59,7 @@ Mental model in one paragraph: Keyrail is a tenant-aware API key portal where ea
 
 - A key query that uses `id` without `organizationId` would violate the tenant pattern (`src/repositories/apiKeyRepository.ts:75-82`, `src/repositories/apiKeyRepository.ts:120-128`).
 - A mutation without an audit log would break the security evidence trail (`src/services/apiKeyService.ts:134-146`, `src/services/apiKeyService.ts:195-209`, `src/services/apiKeyService.ts:253-262`, `src/services/apiKeyService.ts:297-310`).
-- A route that skips Zod parsing would weaken the public input boundary (`src/app/api/orgs/[orgId]/api-keys/route.ts:16-29`, `src/lib/validation/apiKeySchemas.ts:22-52`).
+- A route that skips Zod parsing would weaken the public input boundary (`src/app/api/orgs/[orgId]/api-keys/route.ts:16-29`, `src/lib/validation/apiKeySchemas.ts:15-37`).
 - A component that stores or renders `secretHash` would expose sensitive internals; current UI renders prefixes and one-time plaintext only after creation/rotation (`src/components/api-keys/ApiKeyTable.tsx:33-58`, `src/components/api-keys/CreateApiKeyForm.tsx:46-50`, `src/components/api-keys/KeyDetailScreen.tsx:93-103`).
 - A lifecycle change that treats revoked keys like active keys would conflict with service guards (`src/services/apiKeyService.ts:178-180`, `src/services/apiKeyService.ts:237-239`, `src/services/apiKeyService.ts:278-280`).
 - A mutation hook that forgets cache invalidation would leave stale UI after changes (`src/hooks/useApiKeys.ts:54-57`, `src/hooks/useApiKeyDetails.ts:47-50`, `src/hooks/useApiKeyDetails.ts:64-67`).

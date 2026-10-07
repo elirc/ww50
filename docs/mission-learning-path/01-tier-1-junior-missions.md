@@ -41,7 +41,7 @@ How to self-grade: strong answers cite `src/app/layout.tsx:13-18`, explain stabl
 **Time Estimate:** 35 minutes  
 **Goal:** Build a map of frontend, backend, service, repository, schema, and test folders.  
 **The Concept:** A codebase is a secure facility: each room has a job. The counter, intake windows, policy office, vault, and test bench should not be confused.  
-**Design Intent Before You Read the Code:** Pages and API routes live under `src/app`; UI under `src/components`; data hooks under `src/hooks`; shared plumbing under `src/lib`; business rules under `src/services`; persistence under `src/repositories`; schema under `prisma`; tests under `tests` (`src/app/login/page.tsx:1-11`, `src/components/api-keys/ApiKeyListScreen.tsx:1-55`, `src/hooks/useApiKeys.ts:1-59`, `src/lib/http/client.ts:1-27`, `src/services/apiKeyService.ts:1-329`, `src/repositories/apiKeyRepository.ts:1-192`, `prisma/schema.prisma:1-143`, `tests/data-isolation.test.ts:1-27`).  
+**Design Intent Before You Read the Code:** Pages and API routes live under `src/app`; UI under `src/components`; data hooks under `src/hooks`; shared plumbing under `src/lib`; business rules under `src/services`; persistence under `src/repositories`; schema under `prisma`; tests under `tests` (`src/app/login/page.tsx:1-11`, `src/components/api-keys/ApiKeyListScreen.tsx:1-55`, `src/hooks/useApiKeys.ts:1-59`, `src/lib/http/client.ts:1-27`, `src/services/apiKeyService.ts:1-329`, `src/repositories/apiKeyRepository.ts:1-161`, `prisma/schema.prisma:1-143`, `tests/data-isolation.test.ts:1-27`).  
 **Find It In The Code:** Open the files named above and write one sentence for each folder.
 
 ```ts
@@ -60,7 +60,7 @@ export const apiKeyService = { // Service object: business rules, not UI. src/se
 3. Which folder owns lifecycle rules?  
 4. Which folder owns React Query hooks?  
 5. Which folder owns persisted schema?  
-How to self-grade: strong answers cite `src/app/api/orgs/[orgId]/api-keys/route.ts:1-32`, `src/repositories/apiKeyRepository.ts:48-192`, `src/services/apiKeyService.ts:70-329`, `src/hooks/useApiKeys.ts:25-59`, and `prisma/schema.prisma:1-143`.  
+How to self-grade: strong answers cite `src/app/api/orgs/[orgId]/api-keys/route.ts:1-32`, `src/repositories/apiKeyRepository.ts:47-160`, `src/services/apiKeyService.ts:70-329`, `src/hooks/useApiKeys.ts:25-59`, and `prisma/schema.prisma:1-143`.  
 **Connects To:** Mission 3, because types cross folders; Mission 13, because middleware sits in shared lib.
 
 ### Mission 3: TypeScript Is a Contract
@@ -68,7 +68,7 @@ How to self-grade: strong answers cite `src/app/api/orgs/[orgId]/api-keys/route.
 **Time Estimate:** 30 minutes  
 **Goal:** Read the main response and auth types as promises between frontend and backend.  
 **The Concept:** TypeScript types are the labels on each key cabinet drawer. If the label lies, someone grabs the wrong credential.  
-**Design Intent Before You Read the Code:** Response types are in `src/types/api.ts`; auth/session types are in `src/types/auth.ts`; Zod schemas validate runtime input (`src/types/api.ts:1-113`, `src/types/auth.ts:1-21`, `src/lib/validation/apiKeySchemas.ts:1-52`).  
+**Design Intent Before You Read the Code:** Response types are in `src/types/api.ts`; auth/session types are in `src/types/auth.ts`; Zod schemas validate runtime input (`src/types/api.ts:1-113`, `src/types/auth.ts:1-21`, `src/lib/validation/apiKeySchemas.ts:1-37`).  
 **Find It In The Code:** Open `src/types/api.ts:31-113`.
 
 ```ts
@@ -89,7 +89,7 @@ export type ApiKeyListItem = { // List screen contract. src/types/api.ts:31
 3. Which type contains one-time secret data?  
 4. Which type describes the session actor?  
 5. Why is Zod still needed if TypeScript exists?  
-How to self-grade: strong answers cite `src/types/api.ts:31-49`, `src/types/api.ts:51-64`, `src/types/api.ts:66-94`, `src/types/auth.ts:3-15`, and explain runtime validation from `src/lib/validation/apiKeySchemas.ts:27-52`.  
+How to self-grade: strong answers cite `src/types/api.ts:31-49`, `src/types/api.ts:51-64`, `src/types/api.ts:66-94`, `src/types/auth.ts:3-15`, and explain runtime validation from `src/lib/validation/apiKeySchemas.ts:22-37`.  
 **Connects To:** Mission 6, because props are typed contracts; Mission 17, because TypeScript does hidden work.
 
 ### Mission 4: Your First React Component
